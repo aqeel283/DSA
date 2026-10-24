@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6b2435">
+  <title>Popcorn Time — Your film journal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f4f1;
+      --white: #fffdfa;
+      --ink: #27252c;
+      --muted: #77727a;
+      --line: #e5dfe0;
+      --green: #c9443a;
+      --green-dark: #6b2435;
+      --lime: #ffd45e;
+      --coral: #df7251;
+      --rating: #d2a31d;
+      --soft-accent: #f7e7e5;
+      --gold-soft: #fff3d4;
+      --shadow: 0 20px 55px rgba(70, 25, 36, .14);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; font-size: 14px; }
+    button, input, textarea { font: inherit; }
+    button { color: inherit; }
+    .app { min-height: 100vh; display: block; }
+    .sidebar { position: fixed; z-index: 11; inset: 0 auto 0 0; width: 260px; height: 100vh; display: flex; flex-direction: column; padding: 22px 20px; background: var(--white); border-right: 1px solid var(--line); box-shadow: 12px 0 40px rgba(45, 25, 32, .12); transform: translateX(-105%); transition: transform .24s ease; }
+    .sidebar.open { transform: translateX(0); }
+    .drawer-backdrop { position: fixed; z-index: 10; inset: 0; background: rgba(29, 21, 28, .42); backdrop-filter: blur(2px); }
+    .drawer-backdrop[hidden] { display: none; }
+    body.drawer-open { overflow: hidden; }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; }
+    .drawer-close { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 6px; background: var(--white); cursor: pointer; }
+    .drawer-close svg { width: 16px; height: 16px; }
+    .masthead { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 16px 0 12px; border-bottom: 1px solid var(--line); }
+    .menu-toggle { min-height: 34px; display: inline-flex; align-items: center; gap: 8px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--white); color: var(--green-dark); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .menu-toggle:hover { background: var(--soft-accent); }
+    .menu-toggle svg { width: 17px; height: 17px; }
+    .brand { display: flex; gap: 11px; align-items: center; padding: 0 8px; }
+    .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; background: var(--green-dark); border-radius: 10px; color: var(--lime); }
+    .brand-mark svg { width: 24px; height: 24px; }
+    .brand-name { font-family: 'Playfair Display', serif; font-size: 21px; font-weight: 700; letter-spacing: 0; }
+    .brand-name span { color: var(--green); }
+    .side-label { margin: 0 10px; color: var(--muted); font: 10px 'DM Mono', monospace; letter-spacing: 1.1px; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 11px; border: 0; border-radius: 7px; background: transparent; color: #686570; text-align: left; cursor: pointer; transition: background .18s, color .18s; }
+    .nav-btn:hover { background: var(--soft-accent); color: var(--ink); }
+    .nav-btn.active { background: var(--soft-accent); color: var(--green-dark); font-weight: 700; }
+    .nav-btn svg { width: 17px; height: 17px; flex: 0 0 auto; }
+    .nav-count { margin-left: auto; color: #89928a; font: 11px 'DM Mono', monospace; }
+    .side-bottom { margin-top: auto; padding: 18px 10px 0; border-top: 1px solid var(--line); }
+    .profile { display: flex; align-items: center; gap: 11px; }
+    .avatar { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: #e4a28d; color: #57372f; font-family: 'Playfair Display', serif; font-weight: 700; }
+    .profile-name { font-weight: 700; font-size: 13px; }
+    .profile-note { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .main { min-width: 0; padding: 0 50px 60px; }
+    .topbar { height: 83px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--line); }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .crumb strong { color: var(--ink); font-weight: 600; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .search { width: min(265px, 34vw); height: 38px; display: flex; align-items: center; gap: 9px; padding: 0 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--white); }
+    .search svg { width: 16px; color: #859087; flex: 0 0 auto; }
+    .search input { width: 100%; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: var(--ink); font-size: 12px; }
+    .search input::placeholder { color: #929b93; }
+    .add-btn { height: 38px; display: flex; align-items: center; gap: 8px; padding: 0 13px; border: 0; border-radius: 6px; background: var(--green-dark); color: white; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .18s, transform .18s; }
+    .add-btn:hover { background: #541b2b; transform: translateY(-1px); }
+    .add-btn svg { width: 15px; }
+    .page { max-width: 1150px; margin: 0 auto; }
+    .welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 36px 0 24px; }
+    .eyebrow { margin: 0 0 8px; color: var(--green); font: 10px 'DM Mono', monospace; letter-spacing: 1.5px; text-transform: uppercase; }
+    h1 { margin: 0; font: 600 34px/1.15 'Playfair Display', serif; letter-spacing: 0; }
+    .welcome-copy { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .year-chip { padding: 7px 11px; border: 1px solid var(--line); border-radius: 5px; color: #58645b; font: 11px 'DM Mono', monospace; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; margin-bottom: 25px; }
+    .stat { min-height: 84px; display: flex; align-items: center; gap: 14px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 7px; background: rgba(255, 253, 251, .82); }
+    .stat-icon { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 7px; background: var(--soft-accent); color: var(--green); }
+    .stat-icon.coral { background: #faece7; color: var(--coral); }
+    .stat-icon.lime { background: var(--gold-soft); color: #966d08; }
+    .stat-icon svg { width: 17px; }
+    .stat-value { font: 600 21px 'Playfair Display', serif; }
+    .stat-label { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .feature { position: relative; min-height: 265px; display: grid; grid-template-columns: 1.15fr .85fr; overflow: hidden; margin-bottom: 31px; border-radius: 8px; background: var(--green-dark); color: white; }
+    .feature-copy { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 26px 34px; }
+    .feature-kicker { color: var(--lime); font: 10px 'DM Mono', monospace; letter-spacing: 1.3px; text-transform: uppercase; }
+    .feature h2 { max-width: 400px; margin: 11px 0 8px; font: 600 27px/1.15 'Playfair Display', serif; letter-spacing: 0; }
+    .feature p { max-width: 390px; margin: 0; color: #f0dfe2; font-size: 12px; line-height: 1.6; }
+    .feature-btn { margin-top: 17px; padding: 8px 11px; border: 1px solid rgba(255,255,255,.33); border-radius: 5px; background: transparent; color: white; font-size: 11px; cursor: pointer; }
+    .feature-btn:hover { background: rgba(255,255,255,.1); }
+    .feature-art { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 265px; overflow: hidden; background: linear-gradient(135deg, rgba(255,212,94,.1), transparent 55%); }
+    .feature-image { display: block; width: auto; height: auto; max-width: min(78%, 340px); max-height: 265px; object-fit: contain; filter: drop-shadow(0 10px 17px rgba(21,18,22,.35)); }
+    .feature-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .feature-btn.primary { border-color: var(--lime); background: var(--lime); color: #3c2930; font-weight: 700; }
+    .home-shelves { display: grid; gap: 28px; margin: 0 0 30px; }
+    .stats.journal-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 600px; }
+    .home-shelf .movie-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .load-more-wrap { display: flex; justify-content: center; padding-top: 14px; }
+    .load-more { min-height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--white); color: var(--green-dark); font-size: 11px; font-weight: 700; cursor: pointer; }
+    .load-more:hover { border-color: var(--green); background: var(--soft-accent); }
+    .load-more svg { width: 14px; height: 14px; }
+    .shelf-heading { display: flex; align-items: baseline; gap: 9px; }
+    .shelf-tag { color: var(--green); font: 10px 'DM Mono', monospace; letter-spacing: .7px; text-transform: uppercase; }
+    .recommendation-meta { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+    .recommendation-meta span { padding: 5px 8px; border: 1px solid rgba(255,255,255,.24); border-radius: 4px; color: #f3e7e9; font-size: 10px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+    .section-title { margin: 0; font: 600 20px 'Playfair Display', serif; letter-spacing: 0; }
+    .section-meta { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .view-tabs { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 6px; background: rgba(251,252,248,.7); }
+    .tab { padding: 6px 10px; border: 0; border-radius: 4px; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
+    .tab.active { background: var(--soft-accent); color: var(--green-dark); font-weight: 700; }
+    .movie-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 18px 14px; }
+    .movie-card { min-width: 0; animation: rise .38s both; }
+    .movie-open { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+    .movie-open:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 5px; }
+    .remove-from-list { display: inline-flex; align-items: center; gap: 5px; min-height: 27px; margin-top: 5px; padding: 0 7px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--muted); font-size: 10px; cursor: pointer; }
+    .remove-from-list:hover { border-color: #efc9c5; background: #fbefed; color: #a22e37; }
+    .remove-from-list svg { width: 13px; height: 13px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .poster { position: relative; aspect-ratio: 2 / 2.82; overflow: hidden; border-radius: 5px; background: #e3e0dd; box-shadow: 0 3px 9px rgba(54,32,39,.14); transition: transform .2s, box-shadow .2s; }
+    .movie-card:hover .poster { transform: translateY(-3px); box-shadow: 0 9px 18px rgba(54,32,39,.2); }
+    .poster img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform .4s; }
+    .movie-card:hover .poster img { transform: scale(1.045); }
+    .poster::after { position: absolute; inset: 30% 0 0; content: ''; background: linear-gradient(transparent, rgba(10,17,13,.83)); pointer-events: none; }
+    .poster-title { position: absolute; z-index: 1; right: 10px; bottom: 11px; left: 10px; color: white; font: 600 16px/1.1 'Playfair Display', serif; text-shadow: 0 1px 7px rgba(0,0,0,.35); }
+    .poster-title small { display: block; margin-bottom: 4px; color: rgba(255,255,255,.8); font: 9px 'DM Mono', monospace; letter-spacing: .6px; }
+    .watched-mark { position: absolute; z-index: 2; top: 8px; left: 8px; display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid rgba(255,255,255,.3); border-radius: 50%; background: rgba(28,48,35,.8); color: var(--lime); }
+    .watched-mark svg { width: 13px; }
+    .watch-mark { position: absolute; z-index: 2; top: 8px; right: 8px; display: grid; width: 26px; height: 26px; place-items: center; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; background: rgba(18,27,21,.5); color: white; }
+    .watch-mark svg { width: 13px; }
+    .card-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 8px 1px 0; }
+    .card-meta span { color: var(--muted); font-size: 10px; }
+    .stars { display: flex; gap: 1px; white-space: nowrap; }
+    .display-star { --star-width: 14px; position: relative; display: inline-block; width: var(--star-width); height: 14px; }
+    .display-star .star-base { position: absolute; inset: 0; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 96%, 50% 73%, 21% 96%, 32% 57%, 2% 35%, 39% 35%); }
+    .display-star .star-base { background: #d6d9d0; }
+    .display-star .star-fill-clip { position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+    .display-star .star-fill-shape { position: absolute; top: 0; left: 0; width: 14px; height: 100%; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 96%, 50% 73%, 21% 96%, 32% 57%, 2% 35%, 39% 35%); background: var(--rating); }
+    .review-snippet { overflow: hidden; margin: 5px 1px 0; color: #778078; font-size: 10px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+    .empty { grid-column: 1 / -1; padding: 42px 20px; border: 1px dashed #cbd4c9; border-radius: 7px; color: var(--muted); text-align: center; }
+    .empty strong { display: block; margin-bottom: 5px; color: var(--ink); font: 600 18px 'Playfair Display', serif; }
+    .mobile-nav { display: none; }
+    .modal-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(17,28,21,.54); backdrop-filter: blur(3px); animation: fade .16s; }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    .modal { width: min(760px, 100%); max-height: min(92vh, 820px); overflow: auto; border-radius: 9px; background: var(--white); box-shadow: var(--shadow); }
+    .modal-top { display: grid; grid-template-columns: 170px minmax(0, 1fr); min-height: 230px; background: #f4e9e8; }
+    .modal-poster { width: 100%; height: 100%; min-height: 230px; object-fit: cover; }
+    .modal-info { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 26px; }
+    .close-btn { position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid #d6ddd4; border-radius: 50%; background: var(--white); cursor: pointer; }
+    .close-btn svg { width: 15px; }
+    .modal-info h2 { margin: 5px 28px 4px 0; font: 600 27px/1.1 'Playfair Display', serif; letter-spacing: 0; }
+    .modal-facts { color: #68736b; font-size: 12px; }
+    .modal-description { margin: 14px 0 0; color: #59645c; font-size: 12px; line-height: 1.65; }
+    .modal-body { padding: 22px 26px 25px; }
+    .detail-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 20px; }
+    .detail-fact { padding: 11px; border: 1px solid var(--line); border-radius: 5px; background: white; }
+    .detail-fact strong { display: block; margin-bottom: 4px; color: var(--green-dark); font: 600 15px 'Playfair Display', serif; }
+    .detail-fact span { color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .content-guide { margin: -5px 0 19px; padding: 10px 12px; border-left: 3px solid var(--coral); background: #f8efeb; color: #5b514e; font-size: 11px; line-height: 1.5; }
+    .content-guide.family { border-color: #d2a931; background: var(--gold-soft); }
+    .detail-section { margin: 18px 0; }
+    .detail-section h3 { margin: 0 0 7px; font: 600 15px 'Playfair Display', serif; }
+    .detail-copy { margin: 0; color: #59645c; font-size: 11px; line-height: 1.6; }
+    .community-review { margin-top: 8px; padding: 10px 12px; border-radius: 5px; background: #f0f3ed; color: #59645c; font-size: 11px; line-height: 1.55; }
+    .community-review strong { display: block; margin-bottom: 3px; color: var(--ink); font-size: 10px; }
+    .log-date { width: 100%; max-width: 210px; height: 36px; margin: 0 0 17px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: white; color: var(--ink); font-size: 12px; }
+    .modal-label { display: block; margin-bottom: 8px; color: #68736b; font: 10px 'DM Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
+    .rating-row { display: flex; align-items: center; gap: 13px; margin-bottom: 18px; }
+    .rating-stars { display: flex; gap: 3px; }
+    .rating-star { position: relative; display: inline-block; width: 28px; height: 30px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    .rating-star .star-base { position: absolute; inset: 0; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 96%, 50% 73%, 21% 96%, 32% 57%, 2% 35%, 39% 35%); }
+    .rating-star .star-base { background: #c9cec5; }
+    .rating-star .star-fill-clip { position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+    .rating-star .star-fill-shape { position: absolute; top: 0; left: 0; width: 28px; height: 100%; clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 96%, 50% 73%, 21% 96%, 32% 57%, 2% 35%, 39% 35%); background: var(--rating); }
+    .rating-star:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+    .rating-caption { color: var(--muted); font-size: 11px; }
+    .review-input { width: 100%; min-height: 80px; resize: vertical; padding: 11px 12px; border: 1px solid var(--line); border-radius: 5px; outline-color: var(--green); background: #fff; color: var(--ink); font-size: 12px; line-height: 1.6; }
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 15px; }
+    .action-left { display: flex; flex-wrap: wrap; gap: 8px; }
+    .secondary-btn, .primary-btn { min-height: 35px; padding: 0 12px; border: 1px solid var(--line); border-radius: 5px; background: white; color: #49564d; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .secondary-btn:hover { background: #f0f3ed; }
+    .primary-btn { border-color: var(--green-dark); background: var(--green-dark); color: white; }
+    .primary-btn:hover { background: #541b2b; }
+    .toast { position: fixed; z-index: 20; right: 22px; bottom: 22px; padding: 11px 15px; border: 1px solid #506b56; border-radius: 6px; background: var(--green-dark); color: white; font-size: 12px; box-shadow: var(--shadow); animation: rise .2s; }
+    @media (max-width: 1050px) {
+      .main { padding-right: 30px; padding-left: 30px; }
+      .movie-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .sidebar { width: 260px; }
+    }
+    @media (max-width: 760px) {
+      .sidebar { width: min(280px, calc(100vw - 42px)); padding: 18px 16px; }
+      .nav-btn { min-height: 42px; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 0 11px; font-size: 14px; }
+      .nav-count { display: inline; }
+      .main { padding: 0 18px 95px; }
+      .topbar { height: 66px; }
+      .crumb { display: none; }
+      .top-actions { width: 100%; }
+      .search { width: auto; flex: 1; }
+      .add-btn { width: 39px; justify-content: center; padding: 0; font-size: 0; }
+      .add-btn svg { width: 17px; }
+      .welcome { padding-top: 27px; }
+      h1 { font-size: 29px; }
+      .stats { gap: 8px; }
+      .stat { min-height: 75px; gap: 8px; padding: 10px 8px; }
+      .stat-icon { width: 29px; height: 29px; }
+      .stat-value { font-size: 18px; }
+      .stat-label { font-size: 9px; }
+      .feature { min-height: 205px; grid-template-columns: 1fr .45fr; }
+      .feature-copy { padding: 20px; }
+      .feature h2 { font-size: 23px; }
+      .feature-art { min-height: 205px; }
+      .feature-image { max-height: 205px; }
+      .home-shelf .movie-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .movie-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px 11px; }
+      .poster-title { font-size: 13px; }
+    }
+    @media (max-width: 430px) {
+      .year-chip { padding: 6px 8px; font-size: 10px; }
+      .welcome-copy { font-size: 11px; }
+      .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .stat { display: block; }
+      .stat-icon { display: none; }
+      .feature { grid-template-columns: minmax(0, 1fr) 112px; }
+      .feature-copy { padding: 17px; }
+      .feature p { max-width: 230px; font-size: 11px; }
+      .feature h2 { font-size: 21px; }
+      .feature-image { max-width: 92%; max-height: 190px; }
+      .section-title { font-size: 18px; }
+      .view-tabs { gap: 0; }
+      .tab { padding: 6px 7px; font-size: 10px; }
+      .home-shelf .movie-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px 11px; }
+      .modal-top { grid-template-columns: 118px minmax(0, 1fr); min-height: 195px; }
+      .modal-poster { min-height: 195px; }
+      .modal-info { padding: 18px; }
+      .modal-info h2 { font-size: 22px; }
+      .modal-description { margin-top: 9px; font-size: 11px; }
+      .modal-body { padding: 18px; }
+      .detail-facts { gap: 5px; }
+      .detail-fact { padding: 8px 6px; }
+      .detail-fact strong { font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Navigation drawer" aria-hidden="true">
+      <div class="drawer-head"><div class="side-label">Explore & collect</div><button type="button" class="drawer-close" id="close-drawer" aria-label="Close navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="nav-btn active" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3.5 10 8.5-7 8.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19v-9Z"/><path d="M9 20.5v-7h6v7"/></svg><span>For You</span></button>
+        <button class="nav-btn" data-view="journal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v14H5A1.5 1.5 0 0 1 3.5 18.5V6A1.5 1.5 0 0 1 5 4.5Z"/><path d="M7.5 8h9M7.5 11.5h9M7.5 15h5"/></svg><span>Journal</span><span class="nav-count" id="journal-count">12</span></button>
+        <button class="nav-btn" data-view="watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v14L12 16l-7.5 4V6A1.5 1.5 0 0 1 6 4.5Z"/><path d="M12 7v6m-3-3h6"/></svg><span>Watchlist</span><span class="nav-count" id="watch-count">4</span></button>
+        <button class="nav-btn" data-view="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7.5"/><path d="m16.5 16.5 4 4M13.6 8.4l-1.4 4.2-4.2 1.4 1.4-4.2 4.2-1.4Z"/></svg><span>Discover</span></button>
+      </nav>
+      <div class="side-bottom">
+        <div class="profile"><div class="avatar">S</div><div><div class="profile-name">Sam Rivera</div><div class="profile-note">A life in film</div></div></div>
+      </div>
+    </aside>
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <main class="main">
+      <div class="masthead">
+        <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M6.1 9a2.7 2.7 0 0 1 .5-5.3 3 3 0 0 1 5.2-.2 3 3 0 0 1 5.5.8A2.7 2.7 0 0 1 17.8 9H6.1Z" fill="#fff9e7"/><path d="M4.5 10h15l-1.6 11H6.1L4.5 10Z" fill="currentColor"/><path d="m8 10 1 11m3-11v11m4-11-1 11" stroke="#6b2435" stroke-width="1.4"/></svg></div><div class="brand-name">popcorn <span>time</span></div></div>
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
+      </div>
+      <header class="topbar">
+          <div class="crumb">Popcorn Time <span aria-hidden="true">/</span> <strong id="breadcrumb">For You</strong></div>
+        <div class="top-actions">
+          <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg><input id="search" type="search" placeholder="Find a film..." aria-label="Search movies"></label>
+          <button class="add-btn" id="add-film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Log a film</button>
+        </div>
+      </header>
+      <div class="page">
+        <section class="welcome">
+          <div><p class="eyebrow" id="welcome-eyebrow">A fresh pick, just for you</p><h1 id="page-title">Find your next favorite.</h1><p class="welcome-copy" id="page-copy">A few good films for whatever kind of night it is.</p></div>
+          <div class="year-chip" id="view-chip">YOUR FILM CLUB</div>
+        </section>
+        <section class="feature" id="feature">
+          <div class="feature-copy"><div class="feature-kicker" id="featured-label">A random pick from the shelf</div><h2 id="featured-title">A good story is waiting.</h2><p id="featured-copy">Pick a film, settle in, and see where it takes you.</p><div class="recommendation-meta" id="featured-meta"></div><div class="feature-actions"><button class="feature-btn primary" id="feature-button">View film details <span aria-hidden="true">→</span></button><button class="feature-btn" id="next-pick">Another pick <span aria-hidden="true">↻</span></button></div></div>
+          <div class="feature-art" id="featured-art"><img class="feature-image" id="featured-image" alt="Recommended film poster"></div>
+        </section>
+        <section class="home-shelves" id="home-shelves">
+          <section class="home-shelf"><div class="section-head"><div><div class="shelf-heading"><h2 class="section-title">Recent releases</h2><span class="shelf-tag">New to the shelf</span></div><div class="section-meta">Recent films worth making time for</div></div></div><div class="movie-grid" id="new-release-grid"></div></section>
+          <section class="home-shelf"><div class="section-head"><div><div class="shelf-heading"><h2 class="section-title">Trending picks</h2><span class="shelf-tag">Preview activity</span></div><div class="section-meta">Popularity ranking uses sample member counts</div></div></div><div class="movie-grid" id="trending-grid"></div><div class="load-more-wrap"><button type="button" class="load-more" id="load-trending"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg>Load more</button></div></section>
+        </section>
+        <section class="stats" id="stats" aria-label="Your film stats">
+          <div class="stat"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none"/></svg></div><div><div class="stat-value" id="stat-watched">12</div><div class="stat-label">films watched</div></div></div>
+          <div class="stat"><div class="stat-icon coral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg></div><div><div class="stat-value" id="stat-average">4.2</div><div class="stat-label">average rating</div></div></div>
+          <div class="stat" id="watchlist-stat"><div class="stat-icon lime"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v14L12 16l-7.5 4V6A1.5 1.5 0 0 1 6 4.5Z"/><path d="M12 7v6m-3-3h6"/></svg></div><div><div class="stat-value" id="stat-watchlist">4</div><div class="stat-label">on your watchlist</div></div></div>
+        </section>
+        <section id="browse-section">
+          <div class="section-head"><div><h2 class="section-title" id="list-title">Recently watched</h2><div class="section-meta" id="list-subtitle">The latest chapters in your film diary</div></div><div class="view-tabs" id="filters"><button class="tab active" data-filter="all">All</button><button class="tab" data-filter="reviewed">Reviewed</button><button class="tab" data-filter="rated">Rated</button></div></div>
+          <div class="movie-grid" id="movie-grid"></div>
+          <div class="load-more-wrap"><button type="button" class="load-more" id="load-discover" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 9 6 6 6-6"/></svg>Load more films</button></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div id="modal-root"></div>
+  <div class="mobile-nav" aria-hidden="true"></div>
+  <script>
+    const movies = [
+      { id: 'perfect-days', title: 'Perfect Days', year: 2023, director: 'Wim Wenders', genre: 'Drama', image: 'photo-1470252649378-9c29740c9fa8', poster: 'https://upload.wikimedia.org/wikipedia/en/c/c9/Perfect_Days_poster.jpg', description: 'A quietly observant portrait of routine, small pleasures, and the beauty tucked into ordinary days.' },
+      { id: 'past-lives', title: 'Past Lives', year: 2023, director: 'Celine Song', genre: 'Romance', image: 'photo-1518837695005-2083093ee35b', poster: 'https://upload.wikimedia.org/wikipedia/en/d/da/Past_Lives_film_poster.png', description: 'Two childhood friends reconnect across continents and years, wondering what might have been.' },
+      { id: 'moonlight', title: 'Moonlight', year: 2016, director: 'Barry Jenkins', genre: 'Drama', image: 'photo-1519608487953-e999c86e7455', poster: 'https://upload.wikimedia.org/wikipedia/en/8/84/Moonlight_%282016_film%29.png', description: 'Three defining chapters in the life of a young man finding his way toward himself.' },
+      { id: 'in-the-mood-for-love', title: 'In the Mood for Love', year: 2000, director: 'Wong Kar-wai', genre: 'Romance', image: 'photo-1519608487953-e999c86e7455', poster: 'https://upload.wikimedia.org/wikipedia/en/4/45/In_the_Mood_for_Love_movie.jpg', description: 'Two neighbors discover their spouses are having an affair, and form a bond of their own.' },
+      { id: 'arrival', title: 'Arrival', year: 2016, director: 'Denis Villeneuve', genre: 'Sci-fi', image: 'photo-1446776811953-b23d57bd21aa', poster: 'https://upload.wikimedia.org/wikipedia/en/d/df/Arrival%2C_Movie_Poster.jpg', description: 'A linguist is recruited to communicate with visitors from beyond the stars.' },
+      { id: 'aftersun', title: 'Aftersun', year: 2022, director: 'Charlotte Wells', genre: 'Drama', image: 'photo-1507525428034-b723cf961d3e', poster: 'https://upload.wikimedia.org/wikipedia/en/1/11/Aftersun.jpg', description: 'A daughter revisits a holiday with her father, looking for what she could not see at the time.' },
+      { id: 'grand-budapest', title: 'The Grand Budapest Hotel', year: 2014, director: 'Wes Anderson', genre: 'Comedy', image: 'photo-1511818966892-d7d671e672a2', poster: 'https://upload.wikimedia.org/wikipedia/en/1/1c/The_Grand_Budapest_Hotel.png', description: 'A legendary concierge and his young protégé get caught up in a caper between the wars.' },
+      { id: 'portrait-lady', title: 'Portrait of a Lady on Fire', year: 2019, director: 'Celine Sciamma', genre: 'Romance', image: 'photo-1470770841072-f978cf4d019e', poster: 'https://upload.wikimedia.org/wikipedia/en/c/cb/Portrait_of_a_Lady_on_Fire.jpg', description: 'An artist and her subject share a brief, luminous connection on a remote island.' },
+      { id: 'the-farewell', title: 'The Farewell', year: 2019, director: 'Lulu Wang', genre: 'Comedy', image: 'photo-1511895426328-dc8714191300', poster: 'https://upload.wikimedia.org/wikipedia/en/f/f5/The_Farewell_poster.jpg', description: 'A family returns home for a wedding that is really a goodbye they cannot say aloud.' },
+      { id: 'spirited-away', title: 'Spirited Away', year: 2001, director: 'Hayao Miyazaki', genre: 'Animation', image: 'photo-1518709268805-4e9042af9f23', poster: 'https://upload.wikimedia.org/wikipedia/en/d/db/Spirited_Away_Japanese_poster.png', description: 'A young girl enters a world of spirits and must find her courage to bring her family home.' },
+      { id: 'the-handmaiden', title: 'The Handmaiden', year: 2016, director: 'Park Chan-wook', genre: 'Thriller', image: 'photo-1511497584788-876760111969', poster: 'https://upload.wikimedia.org/wikipedia/en/a/a2/The_Handmaiden_film.png', description: 'A con artist and a maid turn a plan of deception into something neither expected.' },
+      { id: 'little-women', title: 'Little Women', year: 2019, director: 'Greta Gerwig', genre: 'Drama', image: 'photo-1470252649378-9c29740c9fa8', poster: 'https://upload.wikimedia.org/wikipedia/en/9/9d/Little_Women_%282019_film%29.jpeg', description: 'The March sisters grow up, make art, and make a life in a world that has plans for them.' },
+      { id: 'decision-to-leave', title: 'Decision to Leave', year: 2022, director: 'Park Chan-wook', genre: 'Mystery', image: 'photo-1470770841072-f978cf4d019e', poster: 'https://upload.wikimedia.org/wikipedia/en/8/82/Decision_to_Leave_film_poster.jpg', description: 'A detective investigating a suspicious death becomes captivated by the widow.' },
+      { id: 'before-sunrise', title: 'Before Sunrise', year: 1995, director: 'Richard Linklater', genre: 'Romance', image: 'photo-1519608487953-e999c86e7455', poster: 'https://upload.wikimedia.org/wikipedia/en/d/da/Before_Sunrise_poster.jpg', description: 'Two strangers get off a train in Vienna and spend one night talking and wandering.' },
+      { id: 'the-truman-show', title: 'The Truman Show', year: 1998, director: 'Peter Weir', genre: 'Drama', image: 'photo-1500530855697-b586d89ba3ee', poster: 'https://upload.wikimedia.org/wikipedia/en/c/cd/Trumanshow.jpg', description: 'A man begins to suspect his picture-perfect life is not quite what it seems.' },
+      { id: 'interstellar', title: 'Interstellar', year: 2014, director: 'Christopher Nolan', genre: 'Sci-fi', image: 'photo-1446776811953-b23d57bd21aa', poster: 'https://upload.wikimedia.org/wikipedia/en/b/bc/Interstellar_film_poster.jpg', description: 'A team travels beyond this galaxy to discover whether humankind has a future among the stars.' },
+      { id: 'sinners', title: 'Sinners', year: 2025, director: 'Ryan Coogler', genre: 'Horror', image: 'photo-1518709268805-4e9042af9f23', poster: 'https://upload.wikimedia.org/wikipedia/en/5/5f/Sinners_%282025_film%29_poster.jpg', description: 'Twin brothers return to their Mississippi hometown and find a darkness waiting for them.', newRelease: true, trending: true },
+      { id: 'one-battle-after-another', title: 'One Battle After Another', year: 2025, director: 'Paul Thomas Anderson', genre: 'Thriller', image: 'photo-1500530855697-b586d89ba3ee', poster: 'https://upload.wikimedia.org/wikipedia/en/5/5d/One_Battle_After_Another.jpg', description: 'A former revolutionary is pulled back into danger when his daughter disappears.', newRelease: true, trending: true },
+      { id: 'materialists', title: 'Materialists', year: 2025, director: 'Celine Song', genre: 'Romance', image: 'photo-1518837695005-2083093ee35b', poster: 'https://upload.wikimedia.org/wikipedia/en/7/7f/Materalists_Poster.jpg', description: 'A New York matchmaker finds her own romantic life harder to organize than her clients’.', newRelease: true, trending: true },
+      { id: 'wild-robot', title: 'The Wild Robot', year: 2024, director: 'Chris Sanders', genre: 'Animation', image: 'photo-1470252649378-9c29740c9fa8', poster: 'https://upload.wikimedia.org/wikipedia/en/7/70/The_Wild_Robot_poster.jpg', description: 'A stranded robot builds an unexpected home among the animals of a remote island.', trending: true },
+      { id: 'challengers', title: 'Challengers', year: 2024, director: 'Luca Guadagnino', genre: 'Drama', image: 'photo-1507525428034-b723cf961d3e', poster: 'https://upload.wikimedia.org/wikipedia/en/b/b4/Challengers_2024_poster.jpeg', description: 'A tennis champion, her husband, and his former friend meet again across the net.', trending: true },
+      { id: 'flow', title: 'Flow', year: 2024, director: 'Gints Zilbalodis', genre: 'Animation', image: 'photo-1470770841072-f978cf4d019e', poster: 'https://upload.wikimedia.org/wikipedia/en/2/2d/Flow_movie_poster.jpg', description: 'A solitary cat finds an unlikely crew while trying to survive a world transformed by water.', trending: true },
+      { id: 'dune-part-two', title: 'Dune: Part Two', year: 2024, director: 'Denis Villeneuve', genre: 'Sci-fi', image: 'photo-1446776811953-b23d57bd21aa', poster: 'https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg', description: 'Paul Atreides joins the Fremen on a path of revenge that could reshape the fate of the universe.', trending: true },
+      { id: 'barbie', title: 'Barbie', year: 2023, director: 'Greta Gerwig', genre: 'Comedy', image: 'photo-1518837695005-2083093ee35b', poster: 'https://upload.wikimedia.org/wikipedia/en/0/0b/Barbie_2023_poster.jpg', description: 'A perfect day in Barbieland sends Barbie and Ken on an unexpected trip into the real world.', trending: true },
+      { id: 'oppenheimer', title: 'Oppenheimer', year: 2023, director: 'Christopher Nolan', genre: 'Drama', image: 'photo-1500530855697-b586d89ba3ee', poster: 'https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg', description: 'Physicist J. Robert Oppenheimer faces the consequences of leading the creation of the atomic bomb.' },
+      { id: 'everything-everywhere', title: 'Everything Everywhere All at Once', year: 2022, director: 'Daniel Kwan and Daniel Scheinert', genre: 'Sci-fi', image: 'photo-1519608487953-e999c86e7455', poster: 'https://upload.wikimedia.org/wikipedia/en/1/1e/Everything_Everywhere_All_at_Once.jpg', description: 'An exhausted laundromat owner discovers she is the one person who can save the multiverse.' },
+      { id: 'the-batman', title: 'The Batman', year: 2022, director: 'Matt Reeves', genre: 'Thriller', image: 'photo-1518709268805-4e9042af9f23', poster: 'https://upload.wikimedia.org/wikipedia/en/f/ff/The_Batman_%28film%29_poster.jpg' , description: 'In his second year as Gotham’s vigilante, Batman follows a trail of riddles into the city’s corruption.' },
+      { id: 'parasite', title: 'Parasite', year: 2019, director: 'Bong Joon Ho', genre: 'Thriller', image: 'photo-1511497584788-876760111969', poster: 'https://upload.wikimedia.org/wikipedia/en/5/53/Parasite_%282019_film%29.png', description: 'A poor family finds its way into a wealthy household, setting off a chain of reversals.' },
+      { id: 'get-out', title: 'Get Out', year: 2017, director: 'Jordan Peele', genre: 'Horror', image: 'photo-1519608487953-e999c86e7455', poster: 'https://upload.wikimedia.org/wikipedia/en/a/a3/Get_Out_poster.png', description: 'A weekend visit to meet his girlfriend’s family becomes increasingly unsettling.' },
+      { id: 'black-panther', title: 'Black Panther', year: 2018, director: 'Ryan Coogler', genre: 'Action', image: 'photo-1518709268805-4e9042af9f23', poster: 'https://upload.wikimedia.org/wikipedia/en/d/d6/Black_Panther_%28film%29_poster.jpg', description: 'T’Challa returns to Wakanda to take the throne and confront a challenge tied to his family’s past.' },
+      { id: 'the-godfather', title: 'The Godfather', year: 1972, director: 'Francis Ford Coppola', genre: 'Crime', image: 'photo-1511818966892-d7d671e672a2', poster: 'https://upload.wikimedia.org/wikipedia/en/1/1c/Godfather_ver1.jpg', description: 'The youngest son of a New York crime family is drawn into a life he once hoped to avoid.' },
+      { id: 'shawshank-redemption', title: 'The Shawshank Redemption', year: 1994, director: 'Frank Darabont', genre: 'Drama', image: 'photo-1500530855697-b586d89ba3ee', poster: 'https://upload.wikimedia.org/wikipedia/en/8/81/ShawshankRedemptionMoviePoster.jpg', description: 'Two inmates form a lasting friendship while holding on to hope inside Shawshank prison.' },
+      { id: 'jaws', title: 'Jaws', year: 1975, director: 'Steven Spielberg', genre: 'Thriller', image: 'photo-1507525428034-b723cf961d3e', poster: 'https://upload.wikimedia.org/wikipedia/commons/4/40/Jaws_movie_poster.jpg', description: 'A police chief, a marine biologist, and a shark hunter set out to stop a great white.' },
+      { id: 'jurassic-park', title: 'Jurassic Park', year: 1993, director: 'Steven Spielberg', genre: 'Adventure', image: 'photo-1470252649378-9c29740c9fa8', poster: 'https://upload.wikimedia.org/wikipedia/en/e/e7/Jurassic_Park_poster.jpg', description: 'A preview visit to a dinosaur theme park turns into a fight for survival.' },
+      { id: 'into-the-spider-verse', title: 'Spider-Man: Into the Spider-Verse', year: 2018, director: 'Bob Persichetti, Peter Ramsey, and Rodney Rothman', genre: 'Animation', image: 'photo-1518709268805-4e9042af9f23', poster: 'https://upload.wikimedia.org/wikipedia/en/f/fa/Spider-Man_Into_the_Spider-Verse_poster.png', description: 'Miles Morales meets other Spider-heroes from across the multiverse and finds his own way to wear the mask.' },
+      { id: 'mad-max-fury-road', title: 'Mad Max: Fury Road', year: 2015, director: 'George Miller', genre: 'Action', image: 'photo-1500534623283-312aade485b7', poster: 'https://upload.wikimedia.org/wikipedia/en/6/6e/Mad_Max_Fury_Road.jpg', description: 'A drifter joins Furiosa’s high-speed escape across a brutal desert wasteland.' },
+      { id: 'banshees-inisherin', title: 'The Banshees of Inisherin', year: 2022, director: 'Martin McDonagh', genre: 'Comedy', image: 'photo-1470770841072-f978cf4d019e', poster: 'https://upload.wikimedia.org/wikipedia/en/6/6e/The_Banshees_of_Inisherin.jpg', description: 'On a remote Irish island, a sudden end to a friendship leaves both men searching for meaning.' },
+      { id: 'anora', title: 'Anora', year: 2024, director: 'Sean Baker', genre: 'Drama', image: 'photo-1518837695005-2083093ee35b', poster: 'https://upload.wikimedia.org/wikipedia/en/2/2b/Anora_%282024_film%29_poster.jpg', description: 'A young Brooklyn dancer marries into a powerful family, and the fairy tale quickly meets reality.' },
+      { id: 'the-brutalist', title: 'The Brutalist', year: 2024, director: 'Brady Corbet', genre: 'Drama', image: 'photo-1470252649378-9c29740c9fa8', poster: 'https://upload.wikimedia.org/wikipedia/en/7/7c/TheBrutalist2024.png', description: 'A Hungarian architect rebuilds his life and career in postwar America.' }
+    ];
+    const movieDetails = {
+      'perfect-days': { cast: ['Koji Yakusho', 'Tokio Emoto', 'Arisa Nakano', 'Aoi Yamada'], writer: 'Wim Wenders, Takuma Takasaki', ageRating: 'PG', familyFriendly: true, contentNote: 'Mild language and thematic material.', reviewCount: 3280, memberCount: 12540, communityReviews: [{ author: 'filmbyjune', text: 'A film that made the walk home feel like part of the movie.' }, { author: 'milesbetween', text: 'Quietly generous. I wanted to start it over as soon as it ended.' }] },
+      'past-lives': { cast: ['Greta Lee', 'Teo Yoo', 'John Magaro'], writer: 'Celine Song', ageRating: 'PG-13', familyFriendly: false, contentNote: 'Some language and mature romantic themes.', reviewCount: 9420, memberCount: 28100, communityReviews: [{ author: 'slowcinema', text: 'Understands that a conversation can carry an entire lifetime.' }, { author: 'ellie_watches', text: 'The restraint is what makes the ending hit so hard.' }] },
+      'moonlight': { cast: ['Trevante Rhodes', 'Ashton Sanders', 'Alex Hibbert', 'Mahershala Ali'], writer: 'Barry Jenkins, Tarell Alvin McCraney', ageRating: 'R', familyFriendly: false, contentNote: 'Violence, drug use, language, and mature themes.', reviewCount: 11500, memberCount: 33200 },
+      'arrival': { cast: ['Amy Adams', 'Jeremy Renner', 'Forest Whitaker'], writer: 'Eric Heisserer', ageRating: 'PG-13', familyFriendly: false, contentNote: 'Some violence and brief strong language.', reviewCount: 16100, memberCount: 45800 },
+      'sinners': { cast: ['Michael B. Jordan', 'Hailee Steinfeld', 'Miles Caton', 'Jack O’Connell'], writer: 'Ryan Coogler', cinematography: 'Autumn Durald Arkapaw', ageRating: 'R', familyFriendly: false, contentNote: 'Strong violence, language, and mature themes.', reviewCount: 18420, memberCount: 46210, communityReviews: [{ author: 'framebyframe', text: 'The atmosphere gets under your skin before the story even turns.' }, { author: 'noirandpopcorn', text: 'Big swings, a tremendous cast, and images I keep thinking about.' }] },
+      'one-battle-after-another': { cast: ['Leonardo DiCaprio', 'Sean Penn', 'Chase Infiniti', 'Benicio del Toro'], writer: 'Paul Thomas Anderson', cinematography: 'Michael Bauman', ageRating: 'R', familyFriendly: false, contentNote: 'Violence, language, and mature subject matter.', reviewCount: 14360, memberCount: 38920, communityReviews: [{ author: 'cinemaru', text: 'Restless, funny, and much more tender than I expected.' }, { author: 'secondshowing', text: 'A sprawling story held together by a brilliant central performance.' }] },
+      'materialists': { cast: ['Dakota Johnson', 'Pedro Pascal', 'Chris Evans'], writer: 'Celine Song', ageRating: 'R', familyFriendly: false, contentNote: 'Language and adult romantic themes.', reviewCount: 6820, memberCount: 19400, communityReviews: [{ author: 'cityscreen', text: 'A smart, prickly look at the stories we tell ourselves about love.' }] },
+      'wild-robot': { cast: ['Lupita Nyong’o', 'Pedro Pascal', 'Kit Connor', 'Catherine O’Hara'], writer: 'Chris Sanders', ageRating: 'PG', familyFriendly: true, contentNote: 'Action and some peril; suitable for many family movie nights.', reviewCount: 8960, memberCount: 27500, communityReviews: [{ author: 'sundaymatinee', text: 'A beautiful family film that trusts kids with real feelings.' }] },
+      'challengers': { cast: ['Zendaya', 'Josh O’Connor', 'Mike Faist'], writer: 'Justin Kuritzkes', ageRating: 'R', familyFriendly: false, contentNote: 'Sexual content, language, and mature themes.', reviewCount: 10730, memberCount: 29800 },
+      'flow': { cast: ['No spoken dialogue'], writer: 'Gints Zilbalodis, Matīss Kaža', ageRating: 'PG', familyFriendly: true, contentNote: 'Some peril and intense storm scenes.', reviewCount: 7300, memberCount: 21800 },
+      'dune-part-two': { cast: ['Timothee Chalamet', 'Zendaya', 'Rebecca Ferguson', 'Javier Bardem'], writer: 'Denis Villeneuve, Jon Spaihts', cinematography: 'Greig Fraser', ageRating: 'PG-13', familyFriendly: false, contentNote: 'Sequences of strong violence, some suggestive material, and brief strong language.' },
+      'barbie': { cast: ['Margot Robbie', 'Ryan Gosling', 'America Ferrera', 'Kate McKinnon'], writer: 'Greta Gerwig, Noah Baumbach', cinematography: 'Rodrigo Prieto', ageRating: 'PG-13', familyFriendly: false, contentNote: 'Suggestive references and brief language.' },
+      'oppenheimer': { cast: ['Cillian Murphy', 'Emily Blunt', 'Matt Damon', 'Robert Downey Jr.'], writer: 'Christopher Nolan', cinematography: 'Hoyte van Hoytema', ageRating: 'R', familyFriendly: false, contentNote: 'Sexuality, nudity, and language.' },
+      'everything-everywhere': { cast: ['Michelle Yeoh', 'Stephanie Hsu', 'Ke Huy Quan', 'Jamie Lee Curtis'], writer: 'Daniel Kwan, Daniel Scheinert', cinematography: 'Larkin Seiple', ageRating: 'R', familyFriendly: false, contentNote: 'Violence, language, and sexual material.' },
+      'the-batman': { cast: ['Robert Pattinson', 'Zoe Kravitz', 'Paul Dano', 'Jeffrey Wright'], writer: 'Matt Reeves, Peter Craig', cinematography: 'Greig Fraser', ageRating: 'PG-13', familyFriendly: false, contentNote: 'Strong violent content, drug content, and strong language.' },
+      'parasite': { cast: ['Song Kang-ho', 'Lee Sun-kyun', 'Cho Yeo-jeong', 'Choi Woo-shik'], writer: 'Bong Joon Ho, Han Jin-won', cinematography: 'Hong Kyung-pyo', ageRating: 'R', familyFriendly: false, contentNote: 'Language, some violence, and sexual content.' },
+      'get-out': { cast: ['Daniel Kaluuya', 'Allison Williams', 'Lil Rel Howery', 'Catherine Keener'], writer: 'Jordan Peele', cinematography: 'Toby Oliver', ageRating: 'R', familyFriendly: false, contentNote: 'Violence, bloody images, language, and sexual references.' },
+      'black-panther': { cast: ['Chadwick Boseman', 'Michael B. Jordan', 'Lupita Nyong\'o', 'Danai Gurira'], writer: 'Ryan Coogler, Joe Robert Cole', cinematography: 'Rachel Morrison', ageRating: 'PG-13', familyFriendly: false, contentNote: 'Sequences of violence and action, plus brief strong language.' },
+      'the-godfather': { cast: ['Marlon Brando', 'Al Pacino', 'James Caan', 'Diane Keaton'], writer: 'Mario Puzo, Francis Ford Coppola', cinematography: 'Gordon Willis', ageRating: 'R', familyFriendly: false, contentNote: 'Violence, language, and sexual content.' },
+      'shawshank-redemption': { cast: ['Tim Robbins', 'Morgan Freeman', 'Bob Gunton', 'William Sadler'], writer: 'Frank Darabont', cinematography: 'Roger Deakins', ageRating: 'R', familyFriendly: false, contentNote: 'Violence, strong language, and mature prison themes.' },
+      'jaws': { cast: ['Roy Scheider', 'Robert Shaw', 'Richard Dreyfuss', 'Lorraine Gary'], writer: 'Peter Benchley, Carl Gottlieb', cinematography: 'Bill Butler', ageRating: 'PG', familyFriendly: true, contentNote: 'Intense peril, frightening scenes, and some language.' },
+      'jurassic-park': { cast: ['Sam Neill', 'Laura Dern', 'Jeff Goldblum', 'Richard Attenborough'], writer: 'Michael Crichton, David Koepp', cinematography: 'Dean Cundey', ageRating: 'PG-13', familyFriendly: false, contentNote: 'Intense science-fiction terror and frightening scenes.' },
+      'into-the-spider-verse': { cast: ['Shameik Moore', 'Jake Johnson', 'Hailee Steinfeld', 'Mahershala Ali'], writer: 'Phil Lord, Rodney Rothman', ageRating: 'PG', familyFriendly: true, contentNote: 'Animated action violence and thematic elements.' },
+      'mad-max-fury-road': { cast: ['Tom Hardy', 'Charlize Theron', 'Nicholas Hoult', 'Hugh Keays-Byrne'], writer: 'George Miller, Brendan McCarthy, Nico Lathouris', cinematography: 'John Seale', ageRating: 'R', familyFriendly: false, contentNote: 'Strong sequences of violence and disturbing images.' },
+      'banshees-inisherin': { cast: ['Colin Farrell', 'Brendan Gleeson', 'Kerry Condon', 'Barry Keoghan'], writer: 'Martin McDonagh', cinematography: 'Ben Davis', ageRating: 'R', familyFriendly: false, contentNote: 'Language and some violent content.' },
+      'anora': { cast: ['Mikey Madison', 'Mark Eydelshteyn', 'Yura Borisov', 'Karren Karagulian'], writer: 'Sean Baker', cinematography: 'Drew Daniels', ageRating: 'R', familyFriendly: false, contentNote: 'Strong sexual content, nudity, and language.' },
+      'the-brutalist': { cast: ['Adrien Brody', 'Felicity Jones', 'Guy Pearce', 'Joe Alwyn'], writer: 'Brady Corbet, Mona Fastvold', cinematography: 'Lol Crawley', ageRating: 'R', familyFriendly: false, contentNote: 'Language, violence, sexuality, and nudity.' }
+    };
+    movies.forEach((movie) => {
+      const details = movieDetails[movie.id] || {};
+      Object.assign(movie, {
+        cast: details.cast || ['Cast details not included in this preview'],
+        writer: details.writer || 'Not listed in this preview',
+        cinematography: details.cinematography || 'Not listed in this preview',
+        ageRating: details.ageRating || 'Not rated',
+        familyFriendly: details.familyFriendly ?? null,
+        contentNote: details.contentNote || 'Age guidance is not available in this preview.',
+        reviewCount: details.reviewCount || 860 + movie.title.length * 317,
+        memberCount: details.memberCount || 2400 + movie.title.length * 883,
+        communityReviews: details.communityReviews || []
+      });
+    });
+    const starterState = {
+      watched: {
+        'perfect-days': { rating: 5, review: 'A gentle reminder that paying attention is its own kind of adventure.', date: '2025-10-20' },
+        'past-lives': { rating: 4.5, review: 'Tender, patient, and quietly devastating. Stayed with me all week.', date: '2025-10-16' },
+        'moonlight': { rating: 5, review: 'Every frame feels like a memory you are lucky enough to be inside.', date: '2025-10-12' },
+        'in-the-mood-for-love': { rating: 4.5, review: 'Longing, composed like a song you almost remember.', date: '2025-10-09' },
+        'arrival': { rating: 4, review: 'A science-fiction story with its heart in a very human place.', date: '2025-10-04' },
+        'aftersun': { rating: 4.5, review: 'The things we notice later. A film that opens up after it ends.', date: '2025-09-29' },
+        'grand-budapest': { rating: 4, review: 'A miniature world with an enormous amount of heart.', date: '2025-09-25' },
+        'portrait-lady': { rating: 5, review: 'The last scene made the whole room feel still.', date: '2025-09-19' },
+        'the-farewell': { rating: 4, review: '', date: '2025-09-14' },
+        'spirited-away': { rating: 5, review: '', date: '2025-09-08' },
+        'the-handmaiden': { rating: 4, review: '', date: '2025-09-02' },
+        'little-women': { rating: 4.5, review: '', date: '2025-08-28' }
+      },
+      watchlist: ['decision-to-leave', 'before-sunrise', 'the-truman-show', 'interstellar']
+    };
+    let state;
+    try { state = JSON.parse(localStorage.getItem('reel-notes-state')) || starterState; } catch { state = starterState; }
+    let currentView = 'journal';
+    let currentFilter = 'all';
+    let currentQuery = '';
+    let trendingVisible = 5;
+    let discoverVisible = 15;
+    let selectedRating = 0;
+    let activeMovie = null;
+    let featuredMovie = null;
+    const $ = (selector) => document.querySelector(selector);
+    const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+    const fallbackImageUrl = (movie) => `https://images.unsplash.com/${movie.image}?auto=format&fit=crop&w=600&q=82`;
+    const imageUrl = (movie) => movie.poster || fallbackImageUrl(movie);
+    const saveState = () => { localStorage.setItem('reel-notes-state', JSON.stringify(state)); updateStats(); renderMovies(); };
+    function updateStats() {
+      const entries = Object.values(state.watched);
+      const rated = entries.filter((entry) => Number(entry.rating) > 0);
+      const average = rated.length ? (rated.reduce((sum, entry) => sum + Number(entry.rating), 0) / rated.length).toFixed(1) : '—';
+      $('#stat-watched').textContent = entries.length;
+      $('#stat-average').textContent = average;
+      $('#stat-watchlist').textContent = state.watchlist.length;
+      $('#journal-count').textContent = entries.length;
+      $('#watch-count').textContent = state.watchlist.length;
+    }
+    function starText(rating) { return rating ? '★'.repeat(Math.floor(rating)) + (rating % 1 ? '½' : '') : ''; }
+    function ratingStarsMarkup(rating) {
+      return Array.from({ length: 5 }, (_, index) => {
+        const fill = Math.max(0, Math.min(1, rating - index)) * 100;
+        return `<span class="display-star" aria-hidden="true"><span class="star-base"></span><span class="star-fill-clip" style="width:${fill}%"><span class="star-fill-shape"></span></span></span>`;
+      }).join('');
+    }
+    function ratingPickerMarkup(rating) {
+      return [1, 2, 3, 4, 5].map((number) => {
+        const fill = Math.max(0, Math.min(1, rating - number + 1)) * 100;
+        const nextRating = rating === number - 0.5 ? number : number - 0.5;
+        return `<button type="button" class="rating-star" data-value="${number}" aria-label="Rate ${nextRating} stars" aria-pressed="${rating === number || rating === number - 0.5}"><span class="star-base"></span><span class="star-fill-clip" style="width:${fill}%"><span class="star-fill-shape"></span></span></button>`;
+      }).join('');
+    }
+    function updateRatingPicker() {
+      $('#modal-root').querySelectorAll('.rating-star').forEach((star) => {
+        const number = Number(star.dataset.value);
+        const fill = Math.max(0, Math.min(1, selectedRating - number + 1)) * 100;
+        star.querySelector('.star-fill-clip').style.width = `${fill}%`;
+        const nextRating = selectedRating === number - 0.5 ? number : number - 0.5;
+        star.setAttribute('aria-label', `Rate ${nextRating} stars`);
+        star.setAttribute('aria-pressed', String(selectedRating === number || selectedRating === number - 0.5));
+      });
+      $('#rating-caption').textContent = selectedRating ? `${selectedRating} out of 5` : 'Tap to rate';
+    }
+    function getVisibleMovies() {
+      let list = movies.filter((movie) => {
+        const watched = state.watched[movie.id];
+        if (currentView === 'journal' && !watched) return false;
+        if (currentView === 'watchlist' && !state.watchlist.includes(movie.id)) return false;
+        if (currentView === 'journal' && currentFilter === 'reviewed' && !watched.review) return false;
+        if (currentView === 'journal' && currentFilter === 'rated' && !watched.rating) return false;
+        const query = currentQuery.trim().toLowerCase();
+        if (query && !`${movie.title} ${movie.director} ${movie.year} ${movie.genre}`.toLowerCase().includes(query)) return false;
+        return true;
+      });
+      if (currentView === 'journal') list.sort((a, b) => (state.watched[b.id]?.date || '').localeCompare(state.watched[a.id]?.date || ''));
+      return list;
+    }
+    function renderGrid(grid, list, emptyTitle, emptyCopy) {
+      grid.innerHTML = '';
+      if (!list.length) {
+        grid.innerHTML = `<div class="empty"><strong>${emptyTitle}</strong>${emptyCopy}</div>`;
+        return;
+      }
+      list.forEach((movie, index) => {
+        const entry = state.watched[movie.id];
+        const saved = state.watchlist.includes(movie.id);
+        const card = document.createElement('article');
+        card.className = 'movie-card';
+        card.style.animationDelay = `${Math.min(index * 35, 245)}ms`;
+        const canRemove = currentView === 'journal' || currentView === 'watchlist';
+        const listName = currentView === 'watchlist' ? 'watchlist' : 'journal';
+        card.innerHTML = `<button type="button" class="movie-open" aria-label="${escapeHtml(movie.title)}, ${movie.year}. Open film details"><div class="poster"><img loading="lazy" src="${imageUrl(movie)}" alt="Atmospheric still for ${escapeHtml(movie.title)}"><div class="poster-title"><small>${movie.year} · ${escapeHtml(movie.genre.toUpperCase())}</small>${escapeHtml(movie.title)}</div>${entry ? '<span class="watched-mark" title="Watched"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m5 12 4 4L19 6"/></svg></span>' : ''}${saved ? '<span class="watch-mark" title="On your watchlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4.5h12A1.5 1.5 0 0 1 19.5 6v14L12 16l-7.5 4V6A1.5 1.5 0 0 1 6 4.5Z"/></svg></span>' : ''}</div><div class="card-meta"><span>${entry ? 'Watched' : escapeHtml(movie.director)}</span><span class="stars">${entry?.rating ? starText(Number(entry.rating)) : ''}</span></div>${entry?.review ? `<p class="review-snippet">“${escapeHtml(entry.review)}”</p>` : ''}</button>${canRemove ? `<button type="button" class="remove-from-list" aria-label="Remove ${escapeHtml(movie.title)} from ${listName}" title="Remove from ${listName}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14"/></svg><span>Remove</span></button>` : ''}`;
+        const posterImage = card.querySelector('.poster img');
+        posterImage.alt = `${movie.poster ? 'Official theatrical poster' : 'Atmospheric still'} for ${movie.title}`;
+        posterImage.onerror = () => { posterImage.onerror = null; posterImage.src = fallbackImageUrl(movie); };
+        if (entry?.rating) card.querySelector('.stars').innerHTML = ratingStarsMarkup(Number(entry.rating));
+        card.querySelector('.movie-open').addEventListener('click', () => openMovie(movie));
+        card.querySelector('.remove-from-list')?.addEventListener('click', () => {
+          if (currentView === 'watchlist') state.watchlist = state.watchlist.filter((id) => id !== movie.id);
+          else delete state.watched[movie.id];
+          saveState();
+          showToast(`Removed from your ${listName}.`);
+        });
+        grid.append(card);
+      });
+    }
+    function renderMovies() {
+      if (currentView === 'home') {
+        $('#home-shelves').hidden = false;
+        $('#browse-section').hidden = true;
+        const query = currentQuery.trim().toLowerCase();
+        const matches = movies.filter((movie) => !query || `${movie.title} ${movie.director} ${movie.year} ${movie.genre}`.toLowerCase().includes(query));
+        const newReleases = matches.filter((movie) => movie.newRelease).sort((a, b) => b.year - a.year);
+        const trending = matches.filter((movie) => movie.trending).sort((a, b) => b.memberCount - a.memberCount);
+        renderGrid($('#new-release-grid'), newReleases, 'No releases found.', 'Try a different search.');
+        renderGrid($('#trending-grid'), trending.slice(0, trendingVisible), 'Nothing trending for that search.', 'Try another title or genre.');
+        $('#load-trending').hidden = trending.length <= trendingVisible;
+        return;
+      }
+      $('#home-shelves').hidden = true;
+      $('#browse-section').hidden = false;
+      const heading = currentView === 'watchlist' ? 'Your next great watch is out there.' : currentView === 'journal' ? 'No films here yet.' : 'Nothing found this time.';
+      const copy = currentView === 'watchlist' ? 'Browse films and add a few to your watchlist.' : currentView === 'journal' ? 'Log a film to start your journal.' : 'Try another title, director, or year.';
+      const visibleMovies = getVisibleMovies();
+      const visibleList = currentView === 'discover' ? visibleMovies.slice(0, discoverVisible) : visibleMovies;
+      renderGrid($('#movie-grid'), visibleList, heading, copy);
+      $('#load-discover').hidden = currentView !== 'discover' || visibleMovies.length <= discoverVisible;
+    }
+    function setView(view) {
+      const previousView = currentView;
+      currentView = view;
+      document.querySelectorAll('.nav-btn').forEach((button) => button.classList.toggle('active', button.dataset.view === view));
+      const journal = view === 'journal';
+      const home = view === 'home';
+      if (view !== previousView) { trendingVisible = 5; discoverVisible = 15; }
+      $('#breadcrumb').textContent = home ? 'For You' : journal ? 'Journal' : view === 'watchlist' ? 'Watchlist' : 'Discover';
+      $('#page-title').textContent = home ? 'Find your next favorite.' : journal ? 'A life in films.' : view === 'watchlist' ? 'For a future night.' : 'Find your next favorite.';
+      $('#welcome-eyebrow').textContent = home ? 'A fresh pick, just for you' : journal ? 'Your film journal' : view === 'watchlist' ? 'Saved for later' : 'The film shelf';
+      $('#page-copy').textContent = home ? 'A few good films for whatever kind of night it is.' : journal ? 'Every watch leaves a little something behind.' : view === 'watchlist' ? 'A few stories waiting for the right evening.' : 'A hand-picked shelf of films to explore.';
+      $('#view-chip').textContent = home ? 'YOUR FILM CLUB' : journal ? 'YOUR JOURNAL' : view === 'watchlist' ? 'SAVED FILMS' : 'DISCOVER';
+      $('#list-title').textContent = journal ? 'Recently watched' : view === 'watchlist' ? 'Your watchlist' : 'Films to discover';
+      $('#list-subtitle').textContent = journal ? 'The latest chapters in your film diary' : view === 'watchlist' ? 'Saved for the next time you press play' : 'Open a film to log it or save it for later';
+      $('#filters').hidden = !journal;
+      $('#watchlist-stat').hidden = journal;
+      $('#stats').classList.toggle('journal-stats', journal);
+      $('#feature').hidden = !home;
+      $('#home-shelves').hidden = !home;
+      $('#browse-section').hidden = home;
+      currentFilter = 'all';
+      document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.filter === 'all'));
+      renderMovies();
+    }
+    function chooseFeaturedMovie() {
+      const unseen = movies.filter((movie) => !state.watched[movie.id]);
+      const choices = unseen.length ? unseen : movies;
+      featuredMovie = choices[Math.floor(Math.random() * choices.length)];
+      $('#featured-label').textContent = featuredMovie.newRelease ? 'A recent release to catch up on' : 'A random pick from the shelf';
+      $('#featured-title').textContent = featuredMovie.title;
+      $('#featured-copy').textContent = featuredMovie.description;
+      $('#featured-meta').innerHTML = `<span>${featuredMovie.year}</span><span>${escapeHtml(featuredMovie.genre)}</span><span>${featuredMovie.memberCount.toLocaleString()} sample member logs</span>`;
+      const featuredImage = $('#featured-image');
+      featuredImage.onerror = () => { featuredImage.onerror = null; featuredImage.src = fallbackImageUrl(featuredMovie); };
+      featuredImage.src = imageUrl(featuredMovie);
+      featuredImage.alt = `Poster for ${featuredMovie.title}`;
+    }
+    function openMovie(movie) {
+      activeMovie = movie;
+      const entry = state.watched[movie.id];
+      selectedRating = Number(entry?.rating || 0);
+      const saved = state.watchlist.includes(movie.id);
+      const watchDate = entry?.date || new Date().toISOString().slice(0, 10);
+      const familyGuidance = movie.familyFriendly === null ? 'Age guidance not listed in this preview.' : movie.familyFriendly ? `Family-friendly · ${movie.ageRating}` : `Not marked family-friendly · ${movie.ageRating}`;
+      const communityReviews = movie.communityReviews.length ? movie.communityReviews.map((review) => `<div class="community-review"><strong>${escapeHtml(review.author)}</strong>${escapeHtml(review.text)}</div>`).join('') : '<p class="detail-copy">No preview reviews are available for this film yet.</p>';
+      $('#modal-root').innerHTML = `<div class="modal-backdrop" id="backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-top"><img class="modal-poster" src="${imageUrl(movie)}" alt="Film still for ${escapeHtml(movie.title)}"><div class="modal-info"><button class="close-btn" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button><p class="eyebrow">${escapeHtml(movie.genre)} · ${movie.year}</p><h2 id="modal-title">${escapeHtml(movie.title)}</h2><div class="modal-facts">Directed by ${escapeHtml(movie.director)}</div><p class="modal-description">${escapeHtml(movie.description)}</p></div></div><div class="modal-body"><div class="detail-facts"><div class="detail-fact"><strong>${escapeHtml(movie.ageRating)}</strong><span>Age rating</span></div><div class="detail-fact"><strong>${movie.reviewCount.toLocaleString()}</strong><span>Sample reviews</span></div><div class="detail-fact"><strong>${movie.memberCount.toLocaleString()}</strong><span>Sample member logs</span></div></div><div class="content-guide ${movie.familyFriendly ? 'family' : ''}"><strong>${escapeHtml(familyGuidance)}</strong> ${escapeHtml(movie.contentNote)}</div><section class="detail-section"><h3>Cast</h3><p class="detail-copy">${movie.cast.map(escapeHtml).join(' · ')}</p></section><section class="detail-section"><h3>Crew</h3><p class="detail-copy">Director: ${escapeHtml(movie.director)} · Screenplay: ${escapeHtml(movie.writer)} · Cinematography: ${escapeHtml(movie.cinematography)}</p></section><section class="detail-section"><h3>Member reviews <span class="shelf-tag">Sample data</span></h3>${communityReviews}</section><label class="modal-label" for="watch-date">Date watched</label><input class="log-date" id="watch-date" type="date" value="${escapeHtml(watchDate)}"><label class="modal-label">Your rating</label><div class="rating-row"><div class="rating-stars" role="group" aria-label="Choose a rating out of five">${[1,2,3,4,5].map((number) => `<button class="rating-star ${selectedRating >= number ? 'selected' : ''}" data-rating="${number}" aria-label="${number} star${number > 1 ? 's' : ''}">★</button>`).join('')}</div><span class="rating-caption" id="rating-caption">${selectedRating ? `${selectedRating} out of 5` : 'Tap to rate'}</span></div><label class="modal-label" for="review">Your review</label><textarea class="review-input" id="review" placeholder="What stayed with you?">${escapeHtml(entry?.review || '')}</textarea><div class="modal-actions"><div class="action-left"><button class="secondary-btn" id="watch-toggle">${saved ? '✓ On watchlist' : '+ Watchlist'}</button>${entry?.review ? '<button class="secondary-btn" id="share-review">Share review</button>' : ''}</div><button class="primary-btn" id="save-review">${entry ? 'Update journal' : 'Log this film'}</button></div></div></section></div>`;
+      const modalPoster = $('#modal-root').querySelector('.modal-poster');
+      modalPoster.alt = `${movie.poster ? 'Official theatrical poster' : 'Film still'} for ${movie.title}`;
+      modalPoster.onerror = () => { modalPoster.onerror = null; modalPoster.src = fallbackImageUrl(movie); };
+      $('#modal-root').querySelector('.rating-stars').innerHTML = ratingPickerMarkup(selectedRating);
+      updateRatingPicker();
+      $('#modal-root').querySelector('.close-btn').addEventListener('click', closeModal);
+      $('#backdrop').addEventListener('click', (event) => { if (event.target.id === 'backdrop') closeModal(); });
+      document.addEventListener('keydown', escapeModal, { once: true });
+      $('#modal-root').querySelectorAll('.rating-star').forEach((button) => button.addEventListener('click', () => {
+        const number = Number(button.dataset.value);
+        selectedRating = selectedRating === number - 0.5 ? number : number - 0.5;
+        updateRatingPicker();
+      }));
+      $('#watch-toggle').addEventListener('click', () => {
+        const index = state.watchlist.indexOf(movie.id);
+        if (index >= 0) state.watchlist.splice(index, 1); else state.watchlist.unshift(movie.id);
+        saveState();
+        openMovie(movie);
+      });
+      $('#share-review')?.addEventListener('click', async () => {
+        const shareText = `${movie.title} (${movie.year}) · ${starText(selectedRating)}\n\n“${entry.review}”\n— Popcorn Time`;
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: `My review of ${movie.title}`, text: shareText });
+            showToast('Review shared.');
+          } else {
+            await navigator.clipboard.writeText(shareText);
+            showToast('Review copied to clipboard.');
+          }
+        } catch (error) {
+          if (error.name !== 'AbortError') showToast('Sharing is unavailable in this browser.');
+        }
+      });
+      $('#save-review').addEventListener('click', () => {
+        const review = $('#review').value.trim();
+        const date = $('#watch-date').value;
+        if (!date) { showToast('Choose the date you watched this film.'); return; }
+        state.watched[movie.id] = { rating: selectedRating, review, date };
+        state.watchlist = state.watchlist.filter((id) => id !== movie.id);
+        saveState();
+        closeModal();
+        showToast('Logged in your film journal.');
+      });
+    }
+    function escapeModal(event) { if (event.key === 'Escape') closeModal(); else document.addEventListener('keydown', escapeModal, { once: true }); }
+    function closeModal() { $('#modal-root').innerHTML = ''; activeMovie = null; }
+    let toastTimer;
+    function showToast(message) {
+      document.querySelector('.toast')?.remove();
+      const toast = document.createElement('div');
+      toast.className = 'toast'; toast.textContent = message; document.body.append(toast);
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.remove(), 2400);
+    }
+    const drawer = $('#sidebar');
+    const drawerBackdrop = $('#drawer-backdrop');
+    const menuToggle = $('#menu-toggle');
+    function setDrawerOpen(open) {
+      drawer.classList.toggle('open', open);
+      drawer.setAttribute('aria-hidden', String(!open));
+      drawer.inert = !open;
+      drawerBackdrop.hidden = !open;
+      menuToggle.setAttribute('aria-expanded', String(open));
+      document.body.classList.toggle('drawer-open', open);
+      if (open) $('#close-drawer').focus(); else menuToggle.focus();
+    }
+    menuToggle.addEventListener('click', () => setDrawerOpen(menuToggle.getAttribute('aria-expanded') !== 'true'));
+    $('#close-drawer').addEventListener('click', () => setDrawerOpen(false));
+    drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+    function navigateToView(view) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('view', view);
+      window.location.assign(url);
+    }
+    document.querySelectorAll('.nav-btn').forEach((button) => button.addEventListener('click', () => {
+      setDrawerOpen(false);
+      navigateToView(button.dataset.view);
+    }));
+    document.querySelectorAll('.tab').forEach((button) => button.addEventListener('click', () => {
+      currentFilter = button.dataset.filter;
+      document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab === button));
+      renderMovies();
+    }));
+    $('#load-trending').addEventListener('click', () => {
+      trendingVisible += 5;
+      renderMovies();
+    });
+    $('#load-discover').addEventListener('click', () => {
+      discoverVisible += 15;
+      renderMovies();
+    });
+    $('#search').addEventListener('input', (event) => { currentQuery = event.target.value; renderMovies(); });
+    $('#add-film').addEventListener('click', () => navigateToView('discover'));
+    $('#feature-button').addEventListener('click', () => { if (featuredMovie) openMovie(featuredMovie); });
+    $('#next-pick').addEventListener('click', chooseFeaturedMovie);
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (drawer.classList.contains('open')) setDrawerOpen(false);
+      else if (activeMovie) closeModal();
+    });
+    updateStats();
+    chooseFeaturedMovie();
+    const requestedView = new URLSearchParams(window.location.search).get('view');
+    const validViews = ['home', 'journal', 'watchlist', 'discover'];
+    setView(validViews.includes(requestedView) ? requestedView : 'home');
+  </script>
+</body>
+</html>
